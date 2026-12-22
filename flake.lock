@@ -3,11 +3,11 @@
     "files": {
       "flake": false,
       "locked": {
-        "lastModified": 1797274264,
-        "narHash": "sha256-y4eG8hrKRBBpHq0+Kxi5Uu45GqtDkiXLjtnDetU8h6s=",
+        "lastModified": 1797619557,
+        "narHash": "sha256-XASE+E5b0Pwyrqz+l5jbmKGmJzLWHu8mMxv0HrTU8fQ=",
         "owner": "mightyiam",
         "repo": "files",
-        "rev": "8942485e480a192db9947f5b6cfbd3587a405050",
+        "rev": "15e6e30f34e54e2be37f8851c3a187d8dc625d48",
         "type": "github"
       },
       "original": {
