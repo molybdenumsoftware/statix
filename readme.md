@@ -152,5 +152,15 @@ bool_simplification
 useless_has_attr
 ```
 
+Some lints accept options. For example, `repeated_keys`
+(W20) triggers once a key is repeated 3 times by default;
+change that with:
+
+```
+# within statix.toml
+[repeated_keys]
+threshold = 2
+```
+
 All lints are enabled by default. Generate a minimal config
 with `statix dump > statix.toml`.

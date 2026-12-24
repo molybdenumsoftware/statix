@@ -1,4 +1,7 @@
-use std::fmt::Write as _;
+use std::{
+    fmt::Write as _,
+    sync::atomic::{AtomicUsize, Ordering},
+};
 
 use crate::{Metadata, Report, Rule};
 
@@ -35,6 +38,14 @@ use rowan::ast::AstNode as _;
 ///   };
 /// }
 /// ```
+///
+/// ## Configuration
+/// By default this lint triggers once a key is repeated 3 times. The
+/// threshold can be changed in `statix.toml`:
+/// ```toml
+/// [repeated_keys]
+/// threshold = 4
+/// ```
 
 #[lint(
     name = "repeated_keys",
@@ -43,6 +54,17 @@ use rowan::ast::AstNode as _;
     match_with = SyntaxKind::NODE_ATTRPATH_VALUE
 )]
 struct RepeatedKeys;
+
+/// Default number of repetitions required to trigger this lint.
+pub const DEFAULT_THRESHOLD: usize = 3;
+
+static THRESHOLD: AtomicUsize = AtomicUsize::new(DEFAULT_THRESHOLD);
+
+/// Set the number of repetitions required to trigger this lint.
+/// Values below 2 are clamped to 2.
+pub fn set_threshold(threshold: usize) {
+    THRESHOLD.store(threshold.max(2), Ordering::Relaxed);
+}
 
 impl Rule for RepeatedKeys {
     fn validate(&self, node: &SyntaxElement) -> Option<Report> {
@@ -102,39 +124,44 @@ impl Rule for RepeatedKeys {
             return None;
         }
 
-        if occurrences.len() < 3 {
+        if occurrences.len() < THRESHOLD.load(Ordering::Relaxed) {
             return None;
         }
 
-        let mut iter = occurrences.into_iter();
+        // show at most 3 occurrences, the rest are summarised
+        let shown = occurrences.len().min(3);
+        let omitted = occurrences.len() - shown;
+        let mut iter = occurrences.into_iter().take(shown);
 
         let (first_annotation, first_subkey) = iter.next().unwrap();
         let first_message = format!("The key `{first_component_ident}` is first assigned here ...");
+        let mut report = self.report().diagnostic(first_annotation, first_message);
+        let mut subkeys = vec![first_subkey];
 
-        let (second_annotation, second_subkey) = iter.next().unwrap();
-        let second_message = "... repeated here ...";
-
-        let (third_annotation, third_subkey) = iter.next().unwrap();
-        let third_message = {
-            let remaining_occurrences = iter.count();
-            let mut message = match remaining_occurrences {
+        while let Some((annotation, subkey)) = iter.next() {
+            subkeys.push(subkey);
+            if iter.len() > 0 {
+                report = report.diagnostic(annotation, "... repeated here ...");
+                continue;
+            }
+            let mut message = match omitted {
                 0 => "... and here.".to_string(),
                 1 => "... and here (`1` occurrence omitted).".to_string(),
                 n => format!("... and here (`{n}` occurrences omitted)."),
             };
+            let suggestion = subkeys
+                .iter()
+                .map(|k| format!("{k}=...;"))
+                .collect::<Vec<_>>()
+                .join(" ");
             write!(
                 message,
-                " Try `{first_component_ident} = {{ {first_subkey}=...; {second_subkey}=...; {third_subkey}=...; }}` instead."
+                " Try `{first_component_ident} = {{ {suggestion} }}` instead."
             )
             .unwrap();
-            message
-        };
+            report = report.diagnostic(annotation, message);
+        }
 
-        Some(
-            self.report()
-                .diagnostic(first_annotation, first_message)
-                .diagnostic(second_annotation, second_message)
-                .diagnostic(third_annotation, third_message),
-        )
+        Some(report)
     }
 }

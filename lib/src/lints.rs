@@ -22,6 +22,9 @@ lints! {
 }
 
 pub mod options {
-    //! Configurable options for individual lints. A lint that takes options
-    //! exposes its setters here, so the CLI can apply them from `statix.toml`.
+    //! Configurable options for individual lints.
+    pub use super::repeated_keys::{
+        DEFAULT_THRESHOLD as REPEATED_KEYS_DEFAULT_THRESHOLD,
+        set_threshold as set_repeated_keys_threshold,
+    };
 }
