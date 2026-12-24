@@ -287,6 +287,7 @@ impl ConfFile {
     }
     #[must_use]
     pub fn lints(&self) -> LintMap {
+        self.apply_lint_options();
         utils::lint_map_of(
             (*LINTS)
                 .iter()
@@ -296,6 +297,11 @@ impl ConfFile {
                 .as_slice(),
         )
     }
+    /// Pass lint-specific options from the config file on to the lints.
+    /// Each lint that takes options gets its own `[lint_name]` table in
+    /// `statix.toml`.
+    #[allow(clippy::unused_self)]
+    fn apply_lint_options(&self) {}
 }
 
 #[derive(Debug, Clone, Copy)]

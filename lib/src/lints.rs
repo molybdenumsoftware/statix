@@ -20,3 +20,8 @@ lints! {
     repeated_keys,
     empty_list_concat
 }
+
+pub mod options {
+    //! Configurable options for individual lints. A lint that takes options
+    //! exposes its setters here, so the CLI can apply them from `statix.toml`.
+}
