@@ -20,3 +20,11 @@ lints! {
     repeated_keys,
     empty_list_concat
 }
+
+pub mod options {
+    //! Configurable options for individual lints.
+    pub use super::repeated_keys::{
+        DEFAULT_THRESHOLD as REPEATED_KEYS_DEFAULT_THRESHOLD,
+        set_threshold as set_repeated_keys_threshold,
+    };
+}

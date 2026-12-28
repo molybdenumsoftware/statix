@@ -40,3 +40,45 @@ generate_tests! {
         "},
     ],
 }
+
+fn lint_with_threshold(expression: &str, threshold: usize) -> String {
+    use std::io::Write as _;
+
+    let mut config = tempfile::NamedTempFile::with_suffix(".toml").unwrap();
+    writeln!(config, "[repeated_keys]\nthreshold = {threshold}").unwrap();
+    let config_path = config.path().to_str().unwrap().to_owned();
+    _utils::test_cli(expression, &["check", "--config", &config_path]).unwrap()
+}
+
+const TWO_REPEATS: &str = indoc! {"
+    {
+      foo.a = 1;
+      foo.b = 2;
+    }
+"};
+
+const THREE_REPEATS: &str = indoc! {"
+    {
+      foo.a = 1;
+      foo.b = 2;
+      foo.c = 3;
+    }
+"};
+
+#[test]
+fn repeated_keys_threshold_lowered() {
+    let stdout = lint_with_threshold(TWO_REPEATS, 2);
+    insta::assert_snapshot!("threshold_2_two_repeats", stdout);
+}
+
+#[test]
+fn repeated_keys_threshold_raised() {
+    let stdout = lint_with_threshold(THREE_REPEATS, 4);
+    assert_eq!(stdout, "");
+}
+
+#[test]
+fn repeated_keys_threshold_default_ignores_two() {
+    let stdout = _utils::test_cli(TWO_REPEATS, &["check"]).unwrap();
+    assert_eq!(stdout, "");
+}
